@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | OrthoPortal{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-5 fade-in">
+        <div>
+            <h1 class="h2 mb-1">Patient Overview</h1>
+            <p class="text-muted">Manage your patient roster and financial status.</p>
+        </div>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="glass-card mb-5 fade-in" style="padding: 0.75rem; animation-delay: 0.1s;">
+        <form method="get" class="d-flex gap-2 align-items-center">
+            <div style="flex: 1; position: relative;">
+                <i class="bi bi-search"
+                    style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--color-text-muted);"></i>
+                <input type="search" name="q" class="form-control" placeholder="Search by name, phone..."
+                    value="{{ query|default:'' }}" style="padding-left: 2.8rem; background: transparent; border: none;">
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+        </form>
+    </div>
+
+    <!-- Patient Cards Grid -->
+    <div class="grid-cols-4 fade-in" style="gap: 1.5rem; animation-delay: 0.2s;">
+        {% for patient in patients %}
+        <a href="{% url 'patient_detail' patient.pk %}" class="patient-card-link fade-in"
+            style="animation-delay: 0.1s;">
+            <div class="glass-card patient-card">
+
+                <!-- Status Badge (Absolute Top Right) -->
+                <div style="position: absolute; top: 1rem; right: 1rem; z-index: 10;">
+                    {% if patient.total_owed > 0 %}
+                    <span class="status-pill overdue">
+                        <span class="status-dot"></span> Overdue
+                    </span>
+                    {% else %}
+                    <span class="status-pill active">
+                        <span class="status-dot"></span> Active
+                    </span>
+                    {% endif %}
+                </div>
+
+                <!-- Header: Avatar & Name -->
+                <div class="card-header mt-3">
+                    <div class="patient-avatar-container">
+                        {% if patient.photo %}
+                        <img src="{{ patient.photo.url }}" alt="{{ patient.name }}" class="patient-avatar">
+                        {% else %}
+                        <div class="patient-avatar-fallback">
+                            {{ patient.name|slice:":2"|upper }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="patient-name">{{ patient.name }}</h3>
+                    <div class="patient-meta">
+                        Joined {{ patient.join_date|date:"M Y" }}
+                    </div>
+                </div>
+
+                <!-- Footer: Financials -->
+                <div class="patient-finance">
+                    <div class="finance-label">Amount Owed</div>
+                    {% if patient.total_owed > 0 %}
+                    <div class="finance-amount owed">
+                        ${{ patient.total_owed|floatformat:0 }}
+                    </div>
+                    {% else %}
+                    <div class="finance-amount paid">
+                        Paid
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+        {% empty %}
+        <div class="col-span-full glass-card text-center py-5">
+            <div style="font-size: 3rem; color: var(--color-text-muted); margin-bottom: 1rem;">
+                <i class="bi bi-person-x"></i>
+            </div>
+            <h3>No patients found</h3>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if patients.has_other_pages %}
+    <div class="d-flex justify-content-center mt-5">
+        <div class="glass-card d-flex gap-2 p-2">
+            {% if patients.has_previous %}
+            <a href="?q={{ query }}&page={{ patients.previous_page_number }}"
+                class="btn btn-secondary btn-sm">Previous</a>
+            {% endif %}
+
+            {% for num in patients.paginator.page_range %}
+            {% if patients.number == num %}
+            <span class="btn btn-primary btn-sm">{{ num }}</span>
+            {% elif num > patients.number|add:'-3' and num < patients.number|add:'3' %} <a
+                href="?q={{ query }}&page={{ num }}" class="btn btn-secondary btn-sm">{{ num }}</a>
+                {% endif %}
+                {% endfor %}
+
+                {% if patients.has_next %}
+                <a href="?q={{ query }}&page={{ patients.next_page_number }}" class="btn btn-secondary btn-sm">Next</a>
+                {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- FAB: Add Patient (Preserved) -->
+    <a href="{% url 'patient_create' %}" class="btn-fab" title="Add New Patient">
+        <i class="bi bi-plus-lg"></i>
+    </a>
+
+</div>
+
+<!-- Internal Styles for Card Hover Interactions -->
+<style>
+    .col-span-full {
+        grid-column: 1 / -1;
+    }
+</style>
+{% endblock %}
